@@ -1,12 +1,15 @@
 import enum
 
 from bidict import bidict
-from fastcs.attributes import AttrR, AttrRW, AttrW
+from fastcs.attributes import AttrR, AttrRW
 from fastcs.controllers.controller import Controller
-from fastcs.datatypes import Enum, Float, Int, String
-from fastcs.methods import command, scan
+from fastcs.datatypes import Bool, Enum, Float, Int, String
 from slsdet import Mythen3, defs
 
+from fastcs_mythen.io.counter_attribute_io import (
+    CounterEnabledAttributeIO,
+    CounterEnabledAttributeIORef,
+)
 from fastcs_mythen.io.enum_attribute_io import EnumAttributeIO, EnumAttributeIORef
 from fastcs_mythen.io.mythen_attribute_io import (
     MythenAttributeIO,
@@ -15,6 +18,10 @@ from fastcs_mythen.io.mythen_attribute_io import (
 from fastcs_mythen.io.temperature_attribute_io import (
     TemperatureAttributeIO,
     TemperatureAttributeIORef,
+)
+from fastcs_mythen.io.threshold_attribute_io import (
+    ThresholdAttributeIO,
+    ThresholdAttributeIORef,
 )
 
 TimingMode: enum.IntEnum = defs.timingMode
@@ -179,6 +186,8 @@ class MythenController(Controller):
                 MythenAttributeIO(self.detector),
                 EnumAttributeIO(self.detector),
                 TemperatureAttributeIO(self.detector),
+                ThresholdAttributeIO(self.detector),
+                CounterEnabledAttributeIO(self.detector),
             ]
         )
 
@@ -207,6 +216,25 @@ class MythenController(Controller):
                         group=group_name,
                     ),
                 )
+
+        # Make threshold PVs for each counter
+        for counter_index in range(3):
+            self.add_attribute(
+                f"threshold_{counter_index + 1}",
+                AttrRW(
+                    Int(units="eV"),
+                    io_ref=ThresholdAttributeIORef(counter_index),
+                    group=self.ACQUISITION,
+                ),
+            )
+            self.add_attribute(
+                f"counter_{counter_index + 1}_enabled",
+                AttrRW(
+                    Bool(),
+                    io_ref=CounterEnabledAttributeIORef(counter_index),
+                    group=self.ACQUISITION,
+                ),
+            )
 
     # Once initialisation is complete, fetch the module and detector geometry
     async def connect(self):
