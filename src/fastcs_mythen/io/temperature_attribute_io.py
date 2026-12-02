@@ -2,11 +2,7 @@ from dataclasses import KW_ONLY, dataclass
 
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR
 from fastcs.datatypes import DType_T
-
-# from fastcs.logging import bind_logger
 from slsdet import Mythen3
-
-# logger = bind_logger(__name__)
 
 
 @dataclass

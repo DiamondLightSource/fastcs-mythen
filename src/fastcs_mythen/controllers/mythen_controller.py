@@ -1,9 +1,10 @@
 import enum
 
 from bidict import bidict
-from fastcs.attributes import AttrR, AttrRW
+from fastcs.attributes import AttrR, AttrRW, AttrW
 from fastcs.controllers.controller import Controller
 from fastcs.datatypes import Bool, Enum, Float, Int, String
+from fastcs.methods import command
 from slsdet import Mythen3, defs
 
 from fastcs_mythen.io.counter_attribute_io import (
@@ -192,28 +193,26 @@ class MythenController(Controller):
         )
 
     async def initialise(self):
-        # Get the list of temperatures
-        temperature_list = self.detector.getTemperatureList()
 
         # Determine the number of modules
         module_geometry = self.detector.module_geometry
         number_of_modules = module_geometry.x * module_geometry.y
 
+        # Get the list of temperatures
+        temperature_list = self.detector.getTemperatureList()
+
         # Create a TemperatureHandler for each module temperature
         # sensor and group them under their list index
         for temperature_index in temperature_list:
-            # Go from dacIndex.TEMPERATURE_ADC to ADC, for example
-            prefix = str(temperature_index).split("_")[1].upper()
             for module_index in range(number_of_modules):
-                group_name = f"{prefix}Temperatures"
                 self.add_attribute(
-                    f"{group_name}Module{module_index + 1}",
+                    f"Module {(module_index + 1):03d} Temp",
                     AttrR(
                         Int(units="\u00b0C"),
                         io_ref=TemperatureAttributeIORef(
                             module_index, temperature_index
                         ),
-                        group=group_name,
+                        group=self.TEMPERATURE,
                     ),
                 )
 
@@ -248,10 +247,6 @@ class MythenController(Controller):
         await self.module_size.update(f"{module_size[0]} by {module_size[1]}")
         await super().connect()
         await self.file_name.put("test")
-
-    @scan(0.2)
-    async def update_temperatures(self):
-        self.tempvalues = self.detector.tempvalues
 
     @command(group=ACQUISITION)
     async def acquisition_start(self) -> None:
