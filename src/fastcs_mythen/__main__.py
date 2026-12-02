@@ -18,8 +18,6 @@ __all__ = ["main"]
 
 app = typer.Typer()
 
-OPI_PATH = Path("/epics/opi")
-
 
 def version_callback(value: bool):
     if value:
@@ -50,15 +48,13 @@ def ioc(
     # Configure logging
     configure_logging(LogLevel.TRACE)
 
-    ui_path = OPI_PATH if OPI_PATH.is_dir() else Path.cwd()
-
     controller = MythenController(config_file_path=config)
+
+    ui_path = Path.cwd() / "opi"
 
     # ...some IOC options...
     options = EpicsCATransport(
-        gui=EpicsGUIOptions(
-            output_dir=ui_path / "mythen.bob", title=f"Mythen - {pv_prefix}"
-        ),
+        gui=EpicsGUIOptions(output_dir=ui_path, title=f"Mythen - {pv_prefix}"),
     )
     controller.set_path([pv_prefix])
 
