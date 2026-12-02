@@ -5,7 +5,7 @@ from bidict import bidict
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrW
 
 # from fastcs.logging import bind_logger
-from slsdet import Mythen3
+from slsdet import Mythen3, defs
 
 # logger = bind_logger(__name__)
 
@@ -31,6 +31,7 @@ class EnumAttributeIORef(AttributeIORef):
     mapped_enum_type: type[enum.StrEnum]
     command_name: str
     _: KW_ONLY
+    error_value: enum.IntEnum | None = None
     update_period: float | None = 0.2
 
 
@@ -41,8 +42,19 @@ class EnumAttributeIO(AttributeIO[enum.StrEnum, EnumAttributeIORef]):
 
     async def update(self, attr: AttrR[enum.StrEnum, EnumAttributeIORef]):
         raw_enum: enum.IntEnum = getattr(self.detector, attr.io_ref.command_name)
-        mapped_enum = attr.io_ref.enum_mapping.inverse[raw_enum]
-        await attr.update(mapped_enum)
+        if isinstance(raw_enum, list):
+            if attr.io_ref.command_name == "timing":
+                raw_enum = raw_enum[0]
+            elif (
+                attr.io_ref.error_value is not None
+                and attr.io_ref.error_value in raw_enum
+            ):
+                raw_enum = attr.io_ref.error_value
+        try:
+            mapped_enum = attr.io_ref.enum_mapping.inverse[raw_enum]
+            await attr.update(mapped_enum)
+        except Exception as e:
+            print(f"Failed to update {attr} with value {raw_enum}: {e}")
 
     async def send(self, attr: AttrW[enum.StrEnum, EnumAttributeIORef], value: str):
         mapped_enum = attr.io_ref.mapped_enum_type(value)

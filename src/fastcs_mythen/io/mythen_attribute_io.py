@@ -24,9 +24,17 @@ class MythenAttributeIO(AttributeIO[DType_T, MythenAttributeIORef]):
         value = getattr(self.detector, attr.io_ref.command_name)
         # Messy that this is here, address later
         if attr.io_ref.command_name == "rx_framescaught" and isinstance(value, list):
-            if len(value) == 1:
+            initial_value = value
+            value = min(initial_value)
+            if isinstance(value, list):
                 value = int(value[0])
-        await attr.update(value)
+        try:
+            await attr.update(value)
+        except Exception as e:
+            print(f"Error updating {attr.io_ref.command_name} to {value}: {e}")
 
     async def send(self, attr: AttrW[DType_T, MythenAttributeIORef], value: Any):
-        setattr(self.detector, attr.io_ref.command_name, value)
+        try:
+            setattr(self.detector, attr.io_ref.command_name, value)
+        except Exception as e:
+            print(f"Error sending {value} to {attr.io_ref.command_name}: {e}")

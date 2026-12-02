@@ -29,6 +29,13 @@ TimingMode: enum.IntEnum = defs.timingMode
 RunStatus: enum.IntEnum = defs.runStatus
 
 
+class TriggerMode(enum.StrEnum):
+    Auto = "Auto Timing"
+    Trigger = "Trigger Exposure"
+    Gating = "Gating"
+    Trigger_Gating = "Trigger Gating"
+
+
 class DetectorStatus(enum.StrEnum):
     Idle = "Idle"
     Error = "Error"
@@ -39,11 +46,15 @@ class DetectorStatus(enum.StrEnum):
     Stopped = "Stopped"
 
 
-class TriggerMode(enum.StrEnum):
-    Auto = "Auto Timing"
-    Trigger = "Trigger Exposure"
-    Gating = "Gating"
-    Trigger_Gating = "Trigger Gating"
+class FileFormat(enum.StrEnum):
+    Binary = "Binary"
+    HDF5 = "HDF5"
+
+
+class BitDepth(enum.IntEnum):
+    BitDepth8 = 8
+    BitDepth16 = 16
+    BitDepth32 = 32
 
 
 TRIGGER_MODE_ENUM_MAPPING: bidict[enum.StrEnum, enum.IntEnum] = bidict(
@@ -64,6 +75,13 @@ DETECTOR_STATUS_MAPPING: bidict[enum.StrEnum, enum.IntEnum] = bidict(
         DetectorStatus.Transmitting: RunStatus.TRANSMITTING,  # type: ignore
         DetectorStatus.Running: RunStatus.RUNNING,  # type: ignore
         DetectorStatus.Stopped: RunStatus.STOPPED,  # type: ignore
+    }
+)
+
+FILE_FORMAT_MAPPING: bidict[enum.StrEnum, enum.IntEnum] = bidict(
+    {
+        FileFormat.Binary: defs.fileFormat.BINARY,  # type: ignore
+        FileFormat.HDF5: defs.fileFormat.HDF5,  # type: ignore
     }
 )
 
@@ -133,6 +151,13 @@ class MythenController(Controller):
     #     io_ref=MythenAttributeIORef("threshold"),
     #     group=ACQUISITION,
     # )
+    ## Read/Write Attributes ##
+
+    bitdepth = AttrRW(
+        Enum(BitDepth),
+        io_ref=MythenAttributeIORef("dr"),
+        group=ACQUISITION,
+    )
     exposure_time = AttrRW(
         Float(units="s", prec=3),
         io_ref=MythenAttributeIORef("exptime"),
@@ -157,15 +182,14 @@ class MythenController(Controller):
         group=POWER,
     )
 
-    # Should be read/write but for some reason it occassionally returns a list of triggers when reading
-    trigger_mode = AttrW(
+    trigger_mode = AttrRW(
         Enum(TriggerMode),
         io_ref=EnumAttributeIORef(TRIGGER_MODE_ENUM_MAPPING, TriggerMode, "timing"),
         group=ACQUISITION,
     )
 
     file_path = AttrRW(
-        String(),
+        String(256),
         io_ref=MythenAttributeIORef("fpath"),
         group=ACQUISITION,
     )
@@ -174,6 +198,26 @@ class MythenController(Controller):
         String(),
         io_ref=MythenAttributeIORef("fname"),
         group=ACQUISITION,
+    )
+
+    file_write = AttrRW(
+        Bool(), io_ref=MythenAttributeIORef("fwrite"), group=ACQUISITION
+    )
+
+    file_format = AttrRW(
+        Enum(FileFormat),
+        io_ref=EnumAttributeIORef(FILE_FORMAT_MAPPING, FileFormat, "fformat"),
+        group=ACQUISITION,
+    )
+
+    settings_path = AttrRW(
+        String(256), io_ref=MythenAttributeIORef("settingspath"), group=ACQUISITION
+    )
+
+    ## Write Only Attributes ##
+
+    bad_channels = AttrW(
+        String(256), io_ref=MythenAttributeIORef("badchannels"), group=ACQUISITION
     )
 
     def __init__(self, config_file_path) -> None:
@@ -271,6 +315,10 @@ class MythenController(Controller):
         # command, clear the acquiring flag in shared
         # memory ready for starting the next acquisition
         self.detector.clearbusy()
+
+    @command(group=ACQUISITION)
+    async def soft_trigger(self) -> None:
+        self.detector.trigger()
 
     @command(group=ACQUISITION)
     async def clear_busy_flag(self) -> None:
