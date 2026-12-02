@@ -12,6 +12,10 @@ from fastcs_mythen.io.counter_attribute_io import (
     CounterEnabledAttributeIORef,
 )
 from fastcs_mythen.io.enum_attribute_io import EnumAttributeIO, EnumAttributeIORef
+from fastcs_mythen.io.module_connected_attribute_io import (
+    ModuleConnectedAttributeIO,
+    ModuleConnectedAttributeIORef,
+)
 from fastcs_mythen.io.mythen_attribute_io import (
     MythenAttributeIO,
     MythenAttributeIORef,
@@ -90,9 +94,11 @@ class MythenController(Controller):
     HARDWARE_DETAILS = "HardwareDetails"
     SOFTWARE_DETAILS = "SoftwareDetails"
     ACQUISITION = "Acquisition"
-    TEMPERATURE = "Temperature"
+    MODULE_STATUS = "ModuleStatus"
     STATUS = "Status"
     POWER = "Power"
+
+    ## Read Only Attributes ##
 
     firmware_version = AttrR(
         String(),
@@ -131,7 +137,9 @@ class MythenController(Controller):
         Int(), io_ref=MythenAttributeIORef("triggersl"), group=ACQUISITION
     )
 
-    frames_left = AttrR(String(), io_ref=MythenAttributeIORef("framesl"), group=STATUS)
+    frames_left = AttrR(
+        String(), io_ref=MythenAttributeIORef("framesl"), group=ACQUISITION
+    )
 
     module_geometry = AttrR(String(), group=HARDWARE_DETAILS)
     module_size = AttrR(String(), group=HARDWARE_DETAILS)
@@ -249,14 +257,14 @@ class MythenController(Controller):
                 TemperatureAttributeIO(self.detector),
                 ThresholdAttributeIO(self.detector),
                 CounterEnabledAttributeIO(self.detector),
+                ModuleConnectedAttributeIO(self.detector),
             ]
         )
 
     async def initialise(self):
 
-        # Determine the number of modules
-        module_geometry = self.detector.module_geometry
-        number_of_modules = module_geometry.x * module_geometry.y
+        # Get the number of modules from list of hostnames
+        module_ids = self.detector.getModuleId()
 
         # Get the list of temperatures
         temperature_list = self.detector.getTemperatureList()
@@ -264,17 +272,28 @@ class MythenController(Controller):
         # Create a TemperatureHandler for each module temperature
         # sensor and group them under their list index
         for temperature_index in temperature_list:
-            for module_index in range(number_of_modules):
+            for module_index, module_id in enumerate(module_ids):
                 self.add_attribute(
-                    f"Module {(module_index + 1):03d} Temp",
+                    f"Module{module_id:03d}Temp",
                     AttrR(
                         Int(units="\u00b0C"),
                         io_ref=TemperatureAttributeIORef(
                             module_index, temperature_index
                         ),
-                        group=self.TEMPERATURE,
+                        group=self.MODULE_STATUS,
                     ),
                 )
+
+        # Make a PV for each module showing whether its detector server responds
+        for module_index, module_id in enumerate(module_ids):
+            self.add_attribute(
+                f"Module{module_id:03d}Connected",
+                AttrR(
+                    Bool(),
+                    io_ref=ModuleConnectedAttributeIORef(module_index),
+                    group=self.MODULE_STATUS,
+                ),
+            )
 
         # Make threshold PVs for each counter
         for counter_index in range(3):
