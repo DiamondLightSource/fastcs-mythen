@@ -5,7 +5,7 @@ from bidict import bidict
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrW
 
 # from fastcs.logging import bind_logger
-from slsdet import Mythen3, defs
+from slsdet import Mythen3
 
 # logger = bind_logger(__name__)
 

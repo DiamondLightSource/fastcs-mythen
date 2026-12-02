@@ -144,13 +144,6 @@ class MythenController(Controller):
         group=ACQUISITION,
     )
 
-    # Read/Write Attributes
-    # Failing as hardware returns `[7500, 7500, 7500]` not a float
-    # threshold = AttrRW(
-    #     Float(units="eV"),
-    #     io_ref=MythenAttributeIORef("threshold"),
-    #     group=ACQUISITION,
-    # )
     ## Read/Write Attributes ##
 
     bitdepth = AttrRW(

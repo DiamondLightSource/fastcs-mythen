@@ -1,4 +1,5 @@
 from dataclasses import KW_ONLY, dataclass
+from typing import Any
 
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrW
 from fastcs.datatypes import DType_T
@@ -15,17 +16,25 @@ class ThresholdAttributeIORef(AttributeIORef):
 class ThresholdAttributeIO(AttributeIO[DType_T, ThresholdAttributeIORef]):
     def __init__(self, detector: Mythen3):
         self.detector = detector
-
         super().__init__()
 
-    # TODO: Need a check to see if all the values are the same else it returns a list
+    def _get_energies(self) -> list[int]:
+        energies = self.detector.getAllThresholdEnergy()
+        return list(energies[0])
 
     async def update(self, attr: AttrR[DType_T, ThresholdAttributeIORef]):
-        if isinstance(self.detector.counters, list):
-            thresholds = self.detector.threshold
+        try:
+            energies = self._get_energies()
+            await attr.update(int(energies[attr.io_ref.counter_index]))
+        except Exception as e:
+            print(f"Error reading threshold {attr.io_ref.counter_index}: {e}")
 
-    #     threshold = self.detector.threshold(attr.io_ref.counter_index)
-    #     await attr.update(threshold)
-
-    # async def send(self, attr: AttrW[DType_T, ThresholdAttributeIORef], value=Any):
-    #     self.detector.threshold(attr.io_ref.counter_index, attr.value)
+    async def send(self, attr: AttrW[DType_T, ThresholdAttributeIORef], value: Any):
+        try:
+            energies = self._get_energies()
+            energies[attr.io_ref.counter_index] = int(value)
+            self.detector.threshold = energies
+        except Exception as e:
+            print(
+                f"Error setting threshold {attr.io_ref.counter_index} to {value}: {e}"
+            )
