@@ -126,6 +126,11 @@ class MythenController(Controller):
     receiver_version = AttrR(
         String(), io_ref=MythenAttributeIORef("rx_version"), group=SOFTWARE_DETAILS
     )
+
+    triggers_left = AttrR(
+        Int(), io_ref=MythenAttributeIORef("triggersl"), group=ACQUISITION
+    )
+
     frames_left = AttrR(String(), io_ref=MythenAttributeIORef("framesl"), group=STATUS)
 
     module_geometry = AttrR(String(), group=HARDWARE_DETAILS)
@@ -144,6 +149,12 @@ class MythenController(Controller):
         group=ACQUISITION,
     )
 
+    framecounter = AttrR(
+        Int(),
+        io_ref=MythenAttributeIORef("framecounter"),
+        group=ACQUISITION,
+    )
+
     ## Read/Write Attributes ##
 
     bitdepth = AttrRW(
@@ -151,6 +162,13 @@ class MythenController(Controller):
         io_ref=MythenAttributeIORef("dr"),
         group=ACQUISITION,
     )
+
+    # Setting for which slsReceiver thread is enabled
+    rx_arping = AttrRW(
+        Bool(), io_ref=MythenAttributeIORef("rx_arping"), group=HARDWARE_DETAILS
+    )
+
+    # Fine as long as all gate values are the same, otherwise returns list
     exposure_time = AttrRW(
         Float(units="s", prec=3),
         io_ref=MythenAttributeIORef("exptime"),
@@ -169,6 +187,11 @@ class MythenController(Controller):
     frames_per_acq = AttrRW(
         Int(), io_ref=MythenAttributeIORef("frames"), group=ACQUISITION
     )
+
+    num_of_triggers = AttrRW(
+        Int(), io_ref=MythenAttributeIORef("triggers"), group=ACQUISITION
+    )
+
     high_voltage = AttrRW(
         Int(units="V"),
         io_ref=MythenAttributeIORef("highvoltage"),
