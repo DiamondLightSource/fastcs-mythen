@@ -90,6 +90,12 @@ FILE_FORMAT_MAPPING: bidict[enum.StrEnum, enum.IntEnum] = bidict(
 )
 
 
+def _min_frames_caught(value):
+    if isinstance(value, list) and value and isinstance(value[0], list):
+        return min(min(ports) for ports in value)
+    return min(value) if isinstance(value, list) else value
+
+
 class MythenController(Controller):
     HARDWARE_DETAILS = "HardwareDetails"
     SOFTWARE_DETAILS = "SoftwareDetails"
@@ -153,7 +159,10 @@ class MythenController(Controller):
 
     frames_written = AttrR(
         Int(),
-        io_ref=MythenAttributeIORef("rx_framescaught"),
+        io_ref=MythenAttributeIORef(
+            "rx_framescaught",
+            reduce=_min_frames_caught,
+        ),
         group=ACQUISITION,
     )
 
