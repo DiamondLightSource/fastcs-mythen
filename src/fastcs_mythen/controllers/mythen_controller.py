@@ -272,8 +272,9 @@ class MythenController(Controller):
 
     async def initialise(self):
 
-        # Get the number of modules from list of hostnames
-        module_ids = self.detector.getModuleId()
+        # Get the last octet of hostname ip for clearer PV naming
+        hostnames = self.detector.getHostname()
+        module_octets = [host.split(".")[-1].zfill(3) for host in hostnames]
 
         # Get the list of temperatures
         temperature_list = self.detector.getTemperatureList()
@@ -281,9 +282,9 @@ class MythenController(Controller):
         # Create a TemperatureHandler for each module temperature
         # sensor and group them under their list index
         for temperature_index in temperature_list:
-            for module_index, module_id in enumerate(module_ids):
+            for module_index, octet in enumerate(module_octets):
                 self.add_attribute(
-                    f"Module{module_id:03d}Temp",
+                    f"Module{octet}Temp",
                     AttrR(
                         Int(units="\u00b0C"),
                         io_ref=TemperatureAttributeIORef(
@@ -293,16 +294,20 @@ class MythenController(Controller):
                     ),
                 )
 
+        self._module_id_attrs = []
         # Make a PV for each module showing whether its detector server responds
-        for module_index, module_id in enumerate(module_ids):
+        for module_index, octet in enumerate(module_octets):
             self.add_attribute(
-                f"Module{module_id:03d}Connected",
+                f"Module{octet}Connected",
                 AttrR(
                     Bool(),
                     io_ref=ModuleConnectedAttributeIORef(module_index),
                     group=self.MODULE_STATUS,
                 ),
             )
+            module_id_attr = AttrR(String(), group=self.MODULE_STATUS)
+            self.add_attribute(f"Module{octet}ModuleId", module_id_attr)
+            self._module_id_attrs.append(module_id_attr)
 
         # Make threshold PVs for each counter
         for counter_index in range(3):
@@ -333,6 +338,11 @@ class MythenController(Controller):
             f"{module_geometry.x} wide by {module_geometry.y} high"
         )
         await self.module_size.update(f"{module_size[0]} by {module_size[1]}")
+        module_ids = self.detector.getModuleId()
+        for module_id_attr, module_id in zip(
+            self._module_id_attrs, module_ids, strict=True
+        ):
+            await module_id_attr.update(f"{module_id:03d}")
         await super().connect()
         await self.file_name.put("test")
 

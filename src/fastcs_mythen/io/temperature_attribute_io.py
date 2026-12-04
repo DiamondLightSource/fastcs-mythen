@@ -20,7 +20,13 @@ class TemperatureAttributeIO(AttributeIO[DType_T, TemperatureAttributeIORef]):
         super().__init__()
 
     async def update(self, attr: AttrR[DType_T, TemperatureAttributeIORef]):
-        temperature = self.detector.getTemperature(attr.io_ref.temperature_index)[
-            attr.io_ref.module_index
-        ]
-        await attr.update(temperature)
+        try:
+            temperature = self.detector.getTemperature(attr.io_ref.temperature_index)[
+                attr.io_ref.module_index
+            ]
+            await attr.update(temperature)
+        except Exception as e:
+            print(
+                f"Error updating temperature for module {attr.io_ref.module_index} "
+                f"temperature index {attr.io_ref.temperature_index}: {e}"
+            )

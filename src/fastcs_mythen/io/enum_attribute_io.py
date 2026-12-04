@@ -41,20 +41,20 @@ class EnumAttributeIO(AttributeIO[enum.StrEnum, EnumAttributeIORef]):
         super().__init__()
 
     async def update(self, attr: AttrR[enum.StrEnum, EnumAttributeIORef]):
-        raw_enum: enum.IntEnum = getattr(self.detector, attr.io_ref.command_name)
-        if isinstance(raw_enum, list):
-            if attr.io_ref.command_name == "timing":
-                raw_enum = raw_enum[0]
-            elif (
-                attr.io_ref.error_value is not None
-                and attr.io_ref.error_value in raw_enum
-            ):
-                raw_enum = attr.io_ref.error_value
         try:
+            raw_enum: enum.IntEnum = getattr(self.detector, attr.io_ref.command_name)
+            if isinstance(raw_enum, list):
+                if attr.io_ref.command_name == "timing":
+                    raw_enum = raw_enum[0]
+                elif (
+                    attr.io_ref.error_value is not None
+                    and attr.io_ref.error_value in raw_enum
+                ):
+                    raw_enum = attr.io_ref.error_value
             mapped_enum = attr.io_ref.enum_mapping.inverse[raw_enum]
             await attr.update(mapped_enum)
         except Exception as e:
-            print(f"Failed to update {attr} with value {raw_enum}: {e}")
+            print(f"Failed to update {attr.io_ref.command_name}: {e}")
 
     async def send(self, attr: AttrW[enum.StrEnum, EnumAttributeIORef], value: str):
         mapped_enum = attr.io_ref.mapped_enum_type(value)
