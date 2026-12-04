@@ -144,7 +144,7 @@ class MythenController(Controller):
     )
 
     frames_left = AttrR(
-        String(), io_ref=MythenAttributeIORef("framesl"), group=ACQUISITION
+        Int(), io_ref=MythenAttributeIORef("framesl"), group=ACQUISITION
     )
 
     module_geometry = AttrR(String(), group=HARDWARE_DETAILS)
@@ -350,10 +350,11 @@ class MythenController(Controller):
     async def acquisition_start(self) -> None:
         # Start receiver listener for detector data packets
         # and create a data file (if file write enabled)
-        self.detector.rx_start()
+        # self.detector.rx_start()
         # Start detector acquisition. Automatically returns
         # to idle at the end of acquisition.
-        self.detector.start()
+        # self.detector.start()
+        self.detector.acquire()
 
         # We probably want to run an rx_stop when the detector goes idle so that it self
         # flushes the frames. As it stands DAQ has to hit stop
