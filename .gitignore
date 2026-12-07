@@ -63,6 +63,7 @@ target/
 # likely venv names
 .venv*
 venv*
+.ioc_venv*
 
 # further build artifacts
 lockfiles/
