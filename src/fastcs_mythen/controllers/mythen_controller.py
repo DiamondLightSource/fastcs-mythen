@@ -97,6 +97,14 @@ def _min_frames_caught(value):
     return min(value) if isinstance(value, list) else value
 
 
+def _reduce_with(fn):
+    # slsdet returns a scalar when all modules agree and a list when they differ
+    def reducer(value):
+        return fn(value) if isinstance(value, list) else value
+
+    return reducer
+
+
 class MythenController(Controller):
     HARDWARE_DETAILS = "HardwareDetails"
     SOFTWARE_DETAILS = "SoftwareDetails"
@@ -140,12 +148,18 @@ class MythenController(Controller):
         String(), io_ref=MythenAttributeIORef("rx_version"), group=SOFTWARE_DETAILS
     )
 
+    # Max across modules: the slowest module decides when acquisition is done
     triggers_left = AttrR(
-        Int(), io_ref=MythenAttributeIORef("triggersl"), group=ACQUISITION
+        Int(),
+        io_ref=MythenAttributeIORef("triggersl", reduce=_reduce_with(max)),
+        group=ACQUISITION,
     )
 
+    # Max across modules: the slowest module decides when acquisition is done
     frames_left = AttrR(
-        Int(), io_ref=MythenAttributeIORef("framesl"), group=ACQUISITION
+        Int(),
+        io_ref=MythenAttributeIORef("framesl", reduce=_reduce_with(max)),
+        group=ACQUISITION,
     )
 
     module_geometry = AttrR(String(), group=HARDWARE_DETAILS)
@@ -167,9 +181,10 @@ class MythenController(Controller):
         group=ACQUISITION,
     )
 
+    # Min across modules: frames completed by every module
     framecounter = AttrR(
         Int(),
-        io_ref=MythenAttributeIORef("framecounter"),
+        io_ref=MythenAttributeIORef("framecounter", reduce=_reduce_with(min)),
         group=ACQUISITION,
     )
 
