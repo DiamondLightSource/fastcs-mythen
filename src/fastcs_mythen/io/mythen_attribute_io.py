@@ -6,8 +6,6 @@ from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrW
 from fastcs.datatypes import DType_T
 from slsdet import Mythen3
 
-# logger = bind_logger(__name__)
-
 
 @dataclass
 class MythenAttributeIORef(AttributeIORef):
@@ -40,5 +38,7 @@ class MythenAttributeIO(AttributeIO[DType_T, MythenAttributeIORef]):
             return
         try:
             setattr(self.detector, attr.io_ref.command_name, value)
+            if attr.io_ref.command_name == "badchannels" and isinstance(attr, AttrR):
+                await attr.update(value)
         except Exception as e:
             print(f"Error sending {value} to {attr.io_ref.command_name}: {e}")

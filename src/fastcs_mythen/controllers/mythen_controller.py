@@ -1,10 +1,11 @@
 import asyncio
 import enum
 
+import numpy as np
 from bidict import bidict
-from fastcs.attributes import AttrR, AttrRW, AttrW
+from fastcs.attributes import AttrR, AttrRW
 from fastcs.controllers.controller import Controller
-from fastcs.datatypes import Bool, Enum, Float, Int, String
+from fastcs.datatypes import Bool, Enum, Float, Int, String, Waveform
 from fastcs.methods import command
 from slsdet import Mythen3, defs
 
@@ -113,6 +114,10 @@ class MythenController(Controller):
     STATUS = "Status"
     POWER = "Power"
 
+    CHANNELS_PER_MODULE = 1280
+    MAX_MODULES = 28
+    MAX_BAD_CHANNELS = CHANNELS_PER_MODULE * MAX_MODULES
+
     ## Read Only Attributes ##
 
     firmware_version = AttrR(
@@ -188,6 +193,12 @@ class MythenController(Controller):
         group=ACQUISITION,
     )
 
+    bad_channels = AttrR(
+        Waveform(np.int32, shape=(MAX_BAD_CHANNELS,)),
+        io_ref=MythenAttributeIORef("badchannels", update_period=10.0),
+        group=ACQUISITION,
+    )
+
     ## Read/Write Attributes ##
 
     bitdepth = AttrRW(
@@ -260,21 +271,26 @@ class MythenController(Controller):
     )
 
     file_index = AttrRW(Int(), io_ref=MythenAttributeIORef("findex"), group=ACQUISITION)
+
     settings_path = AttrRW(
         String(256), io_ref=MythenAttributeIORef("settingspath"), group=ACQUISITION
     )
 
-    ## Write Only Attributes ##
-
-    bad_channels = AttrW(
-        String(256), io_ref=MythenAttributeIORef("badchannels"), group=ACQUISITION
+    # Don't poll as detector can't report back the filepath, rbv set on put
+    bad_channels_filepath = AttrRW(
+        String(256),
+        io_ref=MythenAttributeIORef("badchannels", update_period=None),
+        group=ACQUISITION,
     )
 
-    def __init__(self, config_file_path) -> None:
+    def __init__(
+        self, config_file_path, bad_channels_filepath: str | None = None
+    ) -> None:
         # Create a Mythen detector object
         # and initialise it with a config file
         self.detector = Mythen3()
         self.detector.config = config_file_path
+        self._bad_channels_filepath = bad_channels_filepath  # applied in connect()
         self._acquisition_task: asyncio.Task | None = None
 
         super().__init__(
@@ -287,6 +303,19 @@ class MythenController(Controller):
                 ModuleConnectedAttributeIO(self.detector),
             ]
         )
+
+        # Re-read the channel list whenever a bad channels file is applied.
+        # always=True so re-applying the same (edited) file still refreshes
+        self.bad_channels_filepath.add_on_update_callback(
+            self._refresh_bad_channels, always=True
+        )
+
+    async def _refresh_bad_channels(self, _path: str) -> None:
+        # Catch errors so a failed refresh doesn't fail the path set or IOC startup
+        try:
+            await self.bad_channels.update(self.detector.badchannels)
+        except Exception as e:
+            print(f"Error refreshing bad channels: {e}")
 
     async def initialise(self):
 
@@ -363,6 +392,10 @@ class MythenController(Controller):
             await module_id_attr.update(f"{module_id:03d}")
         await super().connect()
         await self.file_name.put("test")
+        # Apply path to detector at startup
+        if self._bad_channels_filepath:
+            self.detector.badchannels = self._bad_channels_filepath
+            await self.bad_channels_filepath.update(self._bad_channels_filepath)
 
     @command(group=ACQUISITION)
     async def acquisition_start(self) -> None:
@@ -372,13 +405,10 @@ class MythenController(Controller):
         # Start detector acquisition. Automatically returns
         # to idle at the end of acquisition.
         self.detector.start()
-        # these don't work as expected
+        # Hack as Acquire doesn't work as expected, so wait in bg then send rx_stop
         # await asyncio.to_thread(self.detector.acquire)
         # self.detector.acquire()
         self._acquisition_task = asyncio.create_task(self._finish_acquisition())
-
-        # We probably want to run an rx_stop when the detector goes idle so that it self
-        # flushes the frames. As it stands DAQ has to hit stop
 
     ACQUIRING_STATUSES = (
         RunStatus.RUNNING,  # type: ignore

@@ -36,6 +36,4 @@ class CounterEnabledAttributeIO(AttributeIO[DType_T, CounterEnabledAttributeIORe
             mask = self._get_enabled_mask()
             self.detector.setCounterMask(mask | bit if value else mask & ~bit)
         except Exception as e:
-            print(
-                f"Error setting counter {attr.io_ref.counter_index} enabled state to {value}: {e}"
-            )
+            print(f"Error enabling counter {attr.io_ref.counter_index} to {value}: {e}")

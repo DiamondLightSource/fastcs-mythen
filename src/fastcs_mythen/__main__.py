@@ -10,8 +10,6 @@ from fastcs.transports.epics import EpicsGUIOptions
 from fastcs.transports.epics.ca import EpicsCATransport
 
 from fastcs_mythen import __version__
-
-# from fastcs_mythen.controllers.jungfrau_odin_controller import MythenOdinController
 from fastcs_mythen.controllers.mythen_controller import MythenController
 
 __all__ = ["main"]
@@ -44,11 +42,16 @@ def main(
 def ioc(
     pv_prefix: str = typer.Argument(),
     config: str = typer.Option(help="Path to the config file"),
+    bad_channels: str | None = typer.Option(
+        None, help="Path to the bad channels file, omit to leave current mask unchanged"
+    ),
 ):
     # Configure logging
     configure_logging(LogLevel.TRACE)
 
-    controller = MythenController(config_file_path=config)
+    controller = MythenController(
+        config_file_path=config, bad_channels_filepath=bad_channels
+    )
 
     ui_path = Path.cwd() / "opi"
 
