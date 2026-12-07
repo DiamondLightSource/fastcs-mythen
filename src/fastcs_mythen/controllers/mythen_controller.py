@@ -1,3 +1,4 @@
+import asyncio
 import enum
 
 from bidict import bidict
@@ -243,6 +244,7 @@ class MythenController(Controller):
         group=ACQUISITION,
     )
 
+    file_index = AttrRW(Int(), io_ref=MythenAttributeIORef("findex"), group=ACQUISITION)
     settings_path = AttrRW(
         String(256), io_ref=MythenAttributeIORef("settingspath"), group=ACQUISITION
     )
@@ -258,6 +260,7 @@ class MythenController(Controller):
         # and initialise it with a config file
         self.detector = Mythen3()
         self.detector.config = config_file_path
+        self._acquisition_task: asyncio.Task | None = None
 
         super().__init__(
             ios=[
@@ -348,19 +351,46 @@ class MythenController(Controller):
 
     @command(group=ACQUISITION)
     async def acquisition_start(self) -> None:
-        # Start receiver listener for detector data packets
+        # Start receiver listener for detector packets
         # and create a data file (if file write enabled)
-        # self.detector.rx_start()
+        self.detector.rx_start()
         # Start detector acquisition. Automatically returns
         # to idle at the end of acquisition.
-        # self.detector.start()
-        self.detector.acquire()
+        self.detector.start()
+        # these don't work as expected
+        # await asyncio.to_thread(self.detector.acquire)
+        # self.detector.acquire()
+        self._acquisition_task = asyncio.create_task(self._finish_acquisition())
 
         # We probably want to run an rx_stop when the detector goes idle so that it self
         # flushes the frames. As it stands DAQ has to hit stop
 
+    ACQUIRING_STATUSES = (
+        RunStatus.RUNNING,  # type: ignore
+        RunStatus.TRANSMITTING,  # type: ignore
+        RunStatus.WAITING,  # type: ignore
+    )
+
+    async def _finish_acquisition(self) -> None:
+        # Wait for the detector to finish acquiring
+        # TODO: could wrap this "await asyncio.to_thread(self.detector.acquire)"
+        # to stop blocking event loop, but then can't cancel task
+        while any(
+            status in self.ACQUIRING_STATUSES
+            for status in self.detector.getDetectorStatus()
+        ):
+            await asyncio.sleep(0.5)
+        # Stop receiver listener for detector data packets
+        # and close current data file (if file write enabled)
+        self.detector.rx_stop()
+        if self.detector.fwrite:
+            self.detector.findex += 1
+
     @command(group=ACQUISITION)
     async def acquisition_stop(self) -> None:
+        if self._acquisition_task is not None:
+            self._acquisition_task.cancel()
+            self._acquisition_task = None
         # Abort detector acquisition, stop server
         self.detector.stop()
         # Stop receiver listener for detector data packets
