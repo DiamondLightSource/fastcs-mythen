@@ -9,6 +9,10 @@ from fastcs.datatypes import Bool, Enum, Float, Int, String, Waveform
 from fastcs.methods import command
 from slsdet import Mythen3, defs
 
+from fastcs_mythen.io.bad_channels_attribute_io import (
+    BadChannelsAttributeIO,
+    BadChannelsAttributeIORef,
+)
 from fastcs_mythen.io.counter_attribute_io import (
     CounterEnabledAttributeIO,
     CounterEnabledAttributeIORef,
@@ -33,6 +37,10 @@ from fastcs_mythen.io.threshold_attribute_io import (
 
 TimingMode: enum.IntEnum = defs.timingMode
 RunStatus: enum.IntEnum = defs.runStatus
+
+CHANNELS_PER_MODULE = 1280
+MAX_MODULES = 28
+MAX_BAD_CHANNELS = CHANNELS_PER_MODULE * MAX_MODULES
 
 
 class TriggerMode(enum.StrEnum):
@@ -114,10 +122,6 @@ class MythenController(Controller):
     STATUS = "Status"
     POWER = "Power"
 
-    CHANNELS_PER_MODULE = 1280
-    MAX_MODULES = 28
-    MAX_BAD_CHANNELS = CHANNELS_PER_MODULE * MAX_MODULES
-
     ## Read Only Attributes ##
 
     firmware_version = AttrR(
@@ -195,7 +199,7 @@ class MythenController(Controller):
 
     bad_channels = AttrR(
         Waveform(np.int32, shape=(MAX_BAD_CHANNELS,)),
-        io_ref=MythenAttributeIORef("badchannels", update_period=10.0),
+        io_ref=BadChannelsAttributeIORef(update_period=10.0),
         group=ACQUISITION,
     )
 
@@ -279,7 +283,7 @@ class MythenController(Controller):
     # Don't poll as detector can't report back the filepath, rbv set on put
     bad_channels_filepath = AttrRW(
         String(256),
-        io_ref=MythenAttributeIORef("badchannels", update_period=None),
+        io_ref=BadChannelsAttributeIORef(update_period=None),
         group=ACQUISITION,
     )
 
@@ -292,10 +296,15 @@ class MythenController(Controller):
         self.detector.config = config_file_path
         self._bad_channels_filepath = bad_channels_filepath  # applied in connect()
         self._acquisition_task: asyncio.Task | None = None
+        # Kept as an attribute so _refresh_bad_channels can reuse its update()
+        self._bad_channels_io = BadChannelsAttributeIO(
+            self.detector, CHANNELS_PER_MODULE
+        )
 
         super().__init__(
             ios=[
                 MythenAttributeIO(self.detector),
+                self._bad_channels_io,
                 EnumAttributeIO(self.detector),
                 TemperatureAttributeIO(self.detector),
                 ThresholdAttributeIO(self.detector),
@@ -311,11 +320,9 @@ class MythenController(Controller):
         )
 
     async def _refresh_bad_channels(self, _path: str) -> None:
-        # Catch errors so a failed refresh doesn't fail the path set or IOC startup
-        try:
-            await self.bad_channels.update(self.detector.badchannels)
-        except Exception as e:
-            print(f"Error refreshing bad channels: {e}")
+        # Same read as the 10s poll; errors are caught and printed by the IO so a
+        # failed refresh doesn't fail the path set or IOC startup
+        await self._bad_channels_io.update(self.bad_channels)
 
     async def initialise(self):
 

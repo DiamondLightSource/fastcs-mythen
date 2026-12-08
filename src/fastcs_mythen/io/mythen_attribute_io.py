@@ -30,15 +30,7 @@ class MythenAttributeIO(AttributeIO[DType_T, MythenAttributeIORef]):
             print(f"Error updating {attr.io_ref.command_name}: {e}")
 
     async def send(self, attr: AttrW[DType_T, MythenAttributeIORef], value: Any):
-        if attr.io_ref.command_name == "badchannels" and str(value).strip().lower() in [
-            "none",
-            "0",
-        ]:
-            print(f"Refusing to set badchannels to {value}, clear bad channels in CLI")
-            return
         try:
             setattr(self.detector, attr.io_ref.command_name, value)
-            if attr.io_ref.command_name == "badchannels" and isinstance(attr, AttrR):
-                await attr.update(value)
         except Exception as e:
             print(f"Error sending {value} to {attr.io_ref.command_name}: {e}")
