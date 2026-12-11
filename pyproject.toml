@@ -36,7 +36,7 @@ dev = [
 ]
 
 [project.scripts]
-fastcs-mythen = "fastcs_mythen.__main__:main"
+fastcs-mythen = "fastcs_mythen.__main__:app"
 
 [project.urls]
 GitHub = "https://github.com/DiamondLightSource/fastcs-mythen"
