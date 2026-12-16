@@ -1,5 +1,6 @@
 import asyncio
 import enum
+from typing import Any
 
 import numpy as np
 from bidict import bidict
@@ -7,7 +8,7 @@ from fastcs.attributes import AttrR, AttrRW
 from fastcs.controllers.controller import Controller
 from fastcs.datatypes import Bool, Enum, Float, Int, String, Waveform
 from fastcs.methods import command
-from slsdet import Mythen3, defs
+from slsdet import defs
 
 from fastcs_mythen.io.bad_channels_attribute_io import (
     BadChannelsAttributeIO,
@@ -288,12 +289,12 @@ class MythenController(Controller):
     )
 
     def __init__(
-        self, config_file_path, bad_channels_filepath: str | None = None
+        self, detector: Any, bad_channels_filepath: str | None = None
     ) -> None:
-        # Create a Mythen detector object
-        # and initialise it with a config file
-        self.detector = Mythen3()
-        self.detector.config = config_file_path
+        # A configured slsdet.Mythen3 (local mode) or a RemoteMythen3 (shim mode).
+        # Typed Any until stage 3 adds a Protocol both satisfy.
+        self.detector = detector
+
         self._bad_channels_filepath = bad_channels_filepath  # applied in connect()
         self._acquisition_task: asyncio.Task | None = None
         # Kept as an attribute so _refresh_bad_channels can reuse its update()
@@ -427,16 +428,25 @@ class MythenController(Controller):
         # Wait for the detector to finish acquiring
         # TODO: could wrap this "await asyncio.to_thread(self.detector.acquire)"
         # to stop blocking event loop, but then can't cancel task
-        while any(
-            status in self.ACQUIRING_STATUSES
-            for status in self.detector.getDetectorStatus()
-        ):
-            await asyncio.sleep(0.5)
-        # Stop receiver listener for detector data packets
-        # and close current data file (if file write enabled)
-        self.detector.rx_stop()
-        if self.detector.fwrite:
-            self.detector.findex += 1
+        try:
+            while any(
+                status in self.ACQUIRING_STATUSES
+                for status in self.detector.getDetectorStatus()
+            ):
+                await asyncio.sleep(0.5)
+            # Stop receiver listener for detector data packets
+            # and close current data file (if file write enabled)
+            self.detector.rx_stop()
+            if self.detector.fwrite:
+                self.detector.findex += 1
+        except Exception as e:
+            # e.g. shim restarted mid-acquisition. CancelledError is not an
+            # Exception, so acquisition_stop can still cancel this task.
+            print(
+                f"Acquisition did not finish cleanly: {e}. "
+                "Use AcquisitionStop / ClearBusyFlag once the detector is reachable."
+            )
+
 
     @command(group=ACQUISITION)
     async def acquisition_stop(self) -> None:

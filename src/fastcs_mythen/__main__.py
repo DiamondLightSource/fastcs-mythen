@@ -8,6 +8,7 @@ from fastcs.launch import FastCS
 from fastcs.logging import LogLevel, configure_logging
 from fastcs.transports.epics import EpicsGUIOptions
 from fastcs.transports.epics.ca import EpicsCATransport
+from slsdet import Mythen3
 
 from fastcs_mythen import __version__
 from fastcs_mythen.controllers.mythen_controller import MythenController
@@ -49,9 +50,10 @@ def ioc(
     # Configure logging
     configure_logging(LogLevel.TRACE)
 
-    controller = MythenController(
-        config_file_path=config, bad_channels_filepath=bad_channels
-    )
+    detector = Mythen3()
+    detector.config = config
+    controller = MythenController(detector, bad_channels_filepath=bad_channels)
+
 
     ui_path = Path.cwd() / "opi"
 
