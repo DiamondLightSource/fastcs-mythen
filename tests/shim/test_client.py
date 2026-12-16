@@ -10,7 +10,7 @@ import zmq
 from slsdet import defs
 from slsdet.utils import Geometry
 
-from fastcs_mythen.shim.client import RemoteMythen3, ShimUnavailable
+from fastcs_mythen.shim.client import RemoteMythen3, ShimUnavailableError
 from fastcs_mythen.shim.server import ShimServer
 
 
@@ -213,15 +213,15 @@ def test_timeout_then_fail_fast_then_recover(flaky):
     t0 = time.monotonic()
 
     with pytest.raises(TimeoutError):
-        det.exptime
+        _ = det.exptime
 
     assert 0.15 < time.monotonic() - t0 < 1.0
 
     # Breaker open: fails at once, no network wait
     t0 = time.monotonic()
 
-    with pytest.raises(ShimUnavailable):
-        det.exptime
+    with pytest.raises(ShimUnavailableError):
+        _ = det.exptime
 
     assert time.monotonic() - t0 < 0.05
 
@@ -236,17 +236,17 @@ def test_still_down_keeps_breaker_open(flaky):
     det, _ = flaky
 
     with pytest.raises(TimeoutError):
-        det.exptime
+        _ = det.exptime
 
     time.sleep(0.35)  # ping allowed, but shim still silent
 
-    with pytest.raises(ShimUnavailable):
-        det.exptime
+    with pytest.raises(ShimUnavailableError):
+        _ = det.exptime
 
     t0 = time.monotonic()  # next one doesn't even ping
 
-    with pytest.raises(ShimUnavailable):
-        det.exptime
+    with pytest.raises(ShimUnavailableError):
+        _ = det.exptime
 
     assert time.monotonic() - t0 < 0.05
 

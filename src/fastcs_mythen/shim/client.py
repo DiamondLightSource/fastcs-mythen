@@ -17,7 +17,7 @@ from fastcs_mythen.shim import allowlist, codec
 log = logging.getLogger(__name__)
 
 
-class ShimUnavailable(RuntimeError):
+class ShimUnavailableError(RuntimeError):
     """Raised at once, with no network wait, while the shim is known to be down."""
 
 
@@ -85,7 +85,7 @@ class RemoteMythen3:
         now = time.monotonic()
 
         if now < self._next_ping:
-            raise ShimUnavailable(f"shim at {self._address} unavailable")
+            raise ShimUnavailableError(f"shim at {self._address} unavailable")
 
         try:
             ok = bool(
@@ -99,7 +99,7 @@ class RemoteMythen3:
         if not ok:
             # No answer, or the shim answered "hung"
             self._init("_next_ping", now + self._retry_interval)
-            raise ShimUnavailable(f"shim at {self._address} unavailable")
+            raise ShimUnavailableError(f"shim at {self._address} unavailable")
 
         self._init("_open", False)
         log.info("shim at %s reconnected", self._address)
@@ -114,7 +114,7 @@ class RemoteMythen3:
         timeout: float | None = None,
     ) -> Any:
         if self._open:
-            self._try_close_breaker()  # raises ShimUnavailable if still down
+            self._try_close_breaker()  # raises ShimUnavailableError if still down
 
         req: dict[str, Any] = {"op": op, "name": name}
 

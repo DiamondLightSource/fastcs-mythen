@@ -41,7 +41,7 @@ def test_list_of_enums():
     out = roundtrip(value)
 
     assert out == value
-    assert all(type(o) is type(v) for o, v in zip(out, value))
+    assert all(type(o) is type(v) for o, v in zip(out, value, strict=True))
 
 
 def test_geometry_roundtrip_keeps_x_and_y():

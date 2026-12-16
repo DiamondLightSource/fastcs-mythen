@@ -144,4 +144,5 @@ lint.select = [
 # By default, private member access is allowed in tests
 # See https://github.com/DiamondLightSource/python-copier-template/issues/154
 # Remove this line to forbid private member access in tests
-"tests/**/*" = ["SLF001"]
+# N802: fake detectors must mirror slsdet's camelCase method names
+"tests/**/*" = ["SLF001", "N802"]

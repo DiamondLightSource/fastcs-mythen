@@ -1,6 +1,8 @@
 from fastcs.attributes import AttrR, AttrW
+
 from fastcs_mythen.controllers.mythen_controller import MythenController
 from fastcs_mythen.shim import allowlist
+
 
 def _names(kind):
     for v in vars(MythenController).values():
