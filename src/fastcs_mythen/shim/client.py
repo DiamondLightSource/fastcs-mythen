@@ -75,9 +75,7 @@ class RemoteMythen3:
         self._sock.close()
         self._connect()
 
-        raise TimeoutError(
-            f"{req['op']} {req.get('name')} timed out after {timeout} s"
-        )
+        raise TimeoutError(f"{req['op']} {req.get('name')} timed out after {timeout} s")
 
     # ---- circuit breaker --------------------------------------------------
 
@@ -88,11 +86,7 @@ class RemoteMythen3:
             raise ShimUnavailableError(f"shim at {self._address} unavailable")
 
         try:
-            ok = bool(
-                self._send_recv(
-                    {"op": "ping"}, self._ping_timeout
-                ).get("ok")
-            )
+            ok = bool(self._send_recv({"op": "ping"}, self._ping_timeout).get("ok"))
         except TimeoutError:
             ok = False
 
@@ -153,11 +147,7 @@ class RemoteMythen3:
             raise AttributeError(name)
 
         if name in allowlist.CALL_NAMES:
-            t = (
-                self._start_timeout
-                if name in allowlist.SLOW_CALLS
-                else self._timeout
-            )
+            t = self._start_timeout if name in allowlist.SLOW_CALLS else self._timeout
             return lambda *args: self._request(
                 "call",
                 name,
@@ -168,14 +158,10 @@ class RemoteMythen3:
         if name in allowlist.GET_NAMES:
             return self._request("get", name)
 
-        raise AttributeError(
-            f"{name!r} is not available through the shim"
-        )
+        raise AttributeError(f"{name!r} is not available through the shim")
 
     def __setattr__(self, name: str, value: Any) -> None:
         if name not in allowlist.SET_NAMES:
-            raise AttributeError(
-                f"{name!r} cannot be set through the shim"
-            )
+            raise AttributeError(f"{name!r} cannot be set through the shim")
 
         self._request("set", name, value=value)

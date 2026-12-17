@@ -19,11 +19,7 @@ class FakeDetector:
             raise self._fail
 
         # Return the next status list; keep returning the last one
-        return (
-            self._statuses.pop(0)
-            if len(self._statuses) > 1
-            else self._statuses[0]
-        )
+        return self._statuses.pop(0) if len(self._statuses) > 1 else self._statuses[0]
 
     def rx_stop(self):
         self.rx_stopped = True
@@ -53,13 +49,11 @@ def test_finish_acquisition_no_file_write():
     run(MythenController(det)._finish_acquisition())
 
     assert det.rx_stopped
-    assert det.findex == 4   # findex is only bumped when fwrite is on
+    assert det.findex == 4  # findex is only bumped when fwrite is on
 
 
 def test_finish_acquisition_survives_shim_loss(capsys):
-    det = FakeDetector(
-        fail=RuntimeError("shim unavailable")
-    )
+    det = FakeDetector(fail=RuntimeError("shim unavailable"))
 
     run(MythenController(det)._finish_acquisition())  # must not raise
 
@@ -73,9 +67,7 @@ def test_finish_acquisition_can_still_be_cancelled():
     )
 
     async def go():
-        task = asyncio.create_task(
-            MythenController(det)._finish_acquisition()
-        )
+        task = asyncio.create_task(MythenController(det)._finish_acquisition())
 
         await asyncio.sleep(0.1)
         task.cancel()

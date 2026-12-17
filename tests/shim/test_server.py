@@ -120,31 +120,37 @@ def test_call_with_enum_arg(shim):
 
     arg = {"__enum__": "runStatus", "value": 0}
 
-    assert ask({
-        "op": "call",
-        "name": "getTemperature",
-        "args": [arg],
-    })["result"] == [40, 41]
+    assert ask(
+        {
+            "op": "call",
+            "name": "getTemperature",
+            "args": [arg],
+        }
+    )["result"] == [40, 41]
 
 
 def test_numpy_result(shim):
     _, ask, *_ = shim
 
-    assert ask({
-        "op": "call",
-        "name": "getModuleId",
-        "args": [],
-    })["result"] == [7, 8]
+    assert ask(
+        {
+            "op": "call",
+            "name": "getModuleId",
+            "args": [],
+        }
+    )["result"] == [7, 8]
 
 
 def test_rejected_name(shim):
     _, ask, *_ = shim
 
-    rep = ask({
-        "op": "set",
-        "name": "hostname",
-        "value": "evil",
-    })
+    rep = ask(
+        {
+            "op": "set",
+            "name": "hostname",
+            "value": "evil",
+        }
+    )
 
     assert not rep["ok"] and rep["error"].startswith("PermissionError")
 
@@ -152,17 +158,21 @@ def test_rejected_name(shim):
 def test_rejected_path(shim):
     _, ask, _, tmp_path = shim
 
-    assert ask({
-        "op": "set",
-        "name": "fpath",
-        "value": str(tmp_path / "ok"),
-    })["ok"]
+    assert ask(
+        {
+            "op": "set",
+            "name": "fpath",
+            "value": str(tmp_path / "ok"),
+        }
+    )["ok"]
 
-    rep = ask({
-        "op": "set",
-        "name": "fpath",
-        "value": "/etc",
-    })
+    rep = ask(
+        {
+            "op": "set",
+            "name": "fpath",
+            "value": "/etc",
+        }
+    )
 
     assert not rep["ok"] and "PermissionError" in rep["error"]
 
@@ -182,11 +192,13 @@ def test_bad_json(shim):
 def test_remote_exception_is_reported(shim):
     _, ask, *_ = shim
 
-    rep = ask({
-        "op": "call",
-        "name": "getHostname",
-        "args": [],
-    })
+    rep = ask(
+        {
+            "op": "call",
+            "name": "getHostname",
+            "args": [],
+        }
+    )
 
     assert rep == {
         "id": 1,
@@ -205,11 +217,13 @@ def test_timeout_then_hung_then_recovery(shim):
     fake, ask, *_ = shim
 
     # start() blocks longer than start_timeout (0.2 s)
-    rep = ask({
-        "op": "call",
-        "name": "start",
-        "args": [],
-    })
+    rep = ask(
+        {
+            "op": "call",
+            "name": "start",
+            "args": [],
+        }
+    )
 
     assert not rep["ok"] and rep["error"].startswith("TimeoutError")
 

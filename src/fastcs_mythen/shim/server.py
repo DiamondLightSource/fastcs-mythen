@@ -289,10 +289,7 @@ class ShimServer:
                         )
 
                 # 4. Stuck for too long: let the supervisor restart us
-                if (
-                    hung_since is not None
-                    and now - hung_since > self.hang_limit
-                ):
+                if hung_since is not None and now - hung_since > self.hang_limit:
                     log.critical(
                         "slsdet call stuck for %.0f s, exiting",
                         now - hung_since,

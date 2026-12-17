@@ -166,18 +166,14 @@ class FakeShim:
                     "ok": True,
                     "result": "stale",
                 }
-                self._sock.send_multipart(
-                    [ident, json.dumps(stale).encode()]
-                )
+                self._sock.send_multipart([ident, json.dumps(stale).encode()])
 
             rep = {
                 "id": req["id"],
                 "ok": True,
                 "result": result,
             }
-            self._sock.send_multipart(
-                [ident, json.dumps(rep).encode()]
-            )
+            self._sock.send_multipart([ident, json.dumps(rep).encode()])
 
     def close(self):
         self._stop.set()

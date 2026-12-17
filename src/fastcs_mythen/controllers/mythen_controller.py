@@ -288,9 +288,7 @@ class MythenController(Controller):
         group=ACQUISITION,
     )
 
-    def __init__(
-        self, detector: Any, bad_channels_filepath: str | None = None
-    ) -> None:
+    def __init__(self, detector: Any, bad_channels_filepath: str | None = None) -> None:
         # A configured slsdet.Mythen3 (local mode) or a RemoteMythen3 (shim mode).
         # Typed Any until stage 3 adds a Protocol both satisfy.
         self.detector = detector
@@ -446,7 +444,6 @@ class MythenController(Controller):
                 f"Acquisition did not finish cleanly: {e}. "
                 "Use AcquisitionStop / ClearBusyFlag once the detector is reachable."
             )
-
 
     @command(group=ACQUISITION)
     async def acquisition_stop(self) -> None:
