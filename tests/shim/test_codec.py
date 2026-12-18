@@ -1,5 +1,6 @@
 import json
 from datetime import timedelta
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -101,6 +102,11 @@ def test_plain_values_unchanged(value):
 
 def test_bool_stays_bool():
     assert roundtrip(True) is True
+
+
+def test_path_encodes_as_plain_string():
+    assert encode(Path("/tmp/shimtest")) == "/tmp/shimtest"
+    assert decode(encode(Path("/tmp"))) == "/tmp"
 
 
 def test_unknown_type_rejected():

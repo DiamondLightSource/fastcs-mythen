@@ -6,6 +6,7 @@ decode() turns the tags back into the real slsdet types on the other side.
 """
 
 from datetime import timedelta
+from pathlib import PurePath
 from typing import Any
 
 import numpy as np
@@ -46,6 +47,9 @@ def encode(obj: Any) -> Any:
 
     if isinstance(obj, timedelta):
         return {"__timedelta__": obj.total_seconds()}
+
+    if isinstance(obj, PurePath):  # slsdet returns fpath/settingspath as Path
+        return str(obj)
 
     if isinstance(obj, np.ndarray):
         return encode(obj.tolist())

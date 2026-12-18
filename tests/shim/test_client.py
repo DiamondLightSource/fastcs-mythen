@@ -19,7 +19,7 @@ class FakeMythen3:
         self.exptime = 0.1
         self.status = defs.runStatus.IDLE
         self.detsize = Geometry(1280, 1)
-        self.fpath = "/tmp"
+        self.fpath = Path("/tmp")    # real slsdet returns a pathlib.Path
         self.seen_arg = None
 
     def getTemperature(self, idx):

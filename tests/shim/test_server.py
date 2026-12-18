@@ -17,7 +17,7 @@ class FakeMythen3:
     def __init__(self):
         self.exptime = 0.1
         self.status = defs.runStatus.IDLE
-        self.fpath = "/tmp"
+        self.fpath = Path("/tmp")    # real slsdet returns a pathlib.Path
         self.release = threading.Event()  # lets a test end the "stuck" start()
 
     def getTemperature(self, idx):
